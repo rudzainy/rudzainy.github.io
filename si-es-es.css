@@ -87,7 +87,14 @@
   --motion-zoom: 1.02;    /* image hover scale */
   --motion-fast: 0.15s;
   --motion-slow: 0.3s;
+  --motion-hold: 0.5s;    /* long-press duration on index cards (read by jei-es.js) */
+  --motion-peek: 0.38s;   /* peek modal pop-in */
+  --motion-enter: 0.55s;  /* index card entrance */
+  --motion-stagger: 45ms; /* per-card entrance delay */
   --ease: ease;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  --shadow-rest-hover: 0 6px 14px rgba(32, 26, 43, 0.12); /* non-link card hover */
 
   /* --- Navbar (below lg: sticky, hides on scroll-down) ------------------ */
   --z-navbar: 1020;            /* Bootstrap's sticky layer */
@@ -1216,3 +1223,367 @@ main.container > article.post-content .post-section-head + h2 {
   }
 }
 /* end Index pages: responsive bento */
+
+/* ==========================================================================
+   Index card motion + long-press peek (homepage and section indexes)
+   jei-es.js adds .card-enter (with --enter-i), .is-holding during a hold,
+   builds the .peek-modal, and drives the homepage name-card effects.
+   ========================================================================== */
+
+/* Entrance: a short staggered rise. `translate`/`scale` are the individual
+   transform properties, so they compose with the existing `transform` lifts. */
+@keyframes card-enter {
+  from { opacity: 0; translate: 0 14px; scale: 0.96; }
+}
+
+:is(body.home, body.section) article.card.card-enter {
+  animation: card-enter var(--motion-enter) var(--ease-out) backwards;
+  animation-delay: calc(var(--enter-i, 0) * var(--motion-stagger));
+}
+
+:is(body.home, body.section) article.card {
+  transition: translate var(--motion-slow) var(--ease-out),
+              scale var(--motion-hold) var(--ease-out),
+              box-shadow var(--motion-slow) var(--ease-out);
+  -webkit-touch-callout: none;
+}
+
+:is(body.home, body.section) article.card * { -webkit-touch-callout: none; }
+
+@media (hover: hover) {
+  :is(body.home, body.section) article.card:not(.button):hover {
+    translate: 0 -3px;
+    box-shadow: var(--shadow-rest-hover);
+  }
+}
+
+/* Long-press on touch should not select text or start a native callout. */
+@media (hover: none) {
+  :is(body.home, body.section) article.card {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* Hold feedback: the card sinks a little and a bar fills along its foot. */
+:is(body.home, body.section) article.card::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 6px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  transition: transform var(--motion-fast) var(--ease), opacity var(--motion-fast) var(--ease);
+}
+
+:is(body.home, body.section) article.card.is-holding {
+  scale: 0.965;
+}
+
+:is(body.home, body.section) article.card.is-holding::after {
+  opacity: 0.45;
+  transform: scaleX(1);
+  transition: transform calc(var(--motion-hold) - 0.12s) linear 0.12s, opacity var(--motion-fast) var(--ease) 0.12s;
+}
+
+:is(body.home, body.section) article.card.is-peeked {
+  animation: card-peeked var(--motion-slow) var(--ease-spring);
+}
+
+@keyframes card-peeked {
+  50% { scale: 1.03; }
+}
+
+/* --- Peek modal --------------------------------------------------------- */
+.peek-modal.fade .modal-dialog {
+  transform: scale(0.55);
+  opacity: 0;
+  transform-origin: var(--peek-origin, 50% 50%);
+  transition: transform var(--motion-peek) var(--ease-spring), opacity var(--motion-fast) var(--ease);
+}
+
+.peek-modal.show .modal-dialog {
+  transform: none;
+  opacity: 1;
+}
+
+.peek-modal .modal-content {
+  border: 0;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(32, 26, 43, 0.35);
+}
+
+.peek-modal .peek-head {
+  align-items: flex-start;
+  gap: 1rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.peek-modal[data-category]:not(.is-bare) .peek-head {
+  background: var(--cat-base);
+  color: #fff;
+  border-bottom: 0;
+}
+
+/* Info cards without a header: no title bar, just a floating close. */
+.peek-modal.is-bare .peek-head {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  padding: 0.75rem;
+  background: transparent;
+  color: inherit;
+  border: 0;
+}
+
+.peek-modal.is-bare .peek-info { padding-top: 2.75rem; }
+
+.peek-modal[data-category]:not(.is-bare) .peek-head .btn-close { filter: invert(1) grayscale(1) brightness(2); }
+
+.peek-modal .peek-kicker {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-display);
+  font-size: 0.8125rem;
+  opacity: 0.8;
+}
+
+.peek-modal .peek-kicker:empty { display: none; }
+
+.peek-modal .peek-title {
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  line-height: 1.15;
+  margin: 0;
+  text-shadow: none;
+  color: inherit;
+}
+
+.peek-modal .peek-foot {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.peek-modal .peek-foot:empty { display: none; }
+.peek-modal .peek-foot > * { margin: 0; }
+
+/* Post: a scaled live render of the page, cut off where the modal ends. */
+.peek-modal .peek-body.is-post,
+.peek-modal .peek-body.is-media { padding: 0; }
+
+.peek-frame {
+  position: relative;
+  height: min(70vh, 760px);
+  overflow: hidden;
+  background: var(--color-neutral);
+}
+
+.peek-frame iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-slow) var(--ease);
+}
+
+.peek-frame.is-loaded iframe { opacity: 1; }
+
+.peek-frame::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 30%;
+  background: linear-gradient(to bottom, transparent, var(--color-neutral) 92%);
+  pointer-events: none;
+}
+
+.peek-frame .peek-frame-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.peek-frame .peek-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--cat-base, var(--color-ink));
+}
+
+.peek-frame.is-loaded .peek-loading { display: none; }
+
+/* Media: the image at full size on a dark mat. */
+.peek-media {
+  margin: 0;
+  background: var(--color-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.peek-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 78vh;
+  object-fit: contain;
+  animation: peek-media-in var(--motion-peek) var(--ease-out) both;
+}
+
+.peek-media figcaption {
+  align-self: stretch;
+  padding: 0.6rem 1rem;
+  color: rgba(255, 255, 255, 0.85);
+  font-style: italic;
+  text-align: center;
+}
+
+@keyframes peek-media-in {
+  from { scale: 1.06; opacity: 0; }
+}
+
+/* Info / header cards: the card's own content, set large. */
+.peek-info {
+  padding: clamp(1rem, 0.5rem + 2vw, 2rem);
+  font-size: clamp(1.35rem, 1rem + 1.6vw, 2.1rem);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.peek-info h1, .peek-info h2 {
+  font-size: clamp(3rem, 1.5rem + 7vw, 6.5rem);
+  line-height: 1;
+  margin: 0;
+}
+
+.peek-info h5, .peek-info h3, .peek-info h4 {
+  font-size: 1.15em;
+  margin-bottom: 0.75rem;
+}
+
+.peek-info .small, .peek-info small { font-size: 0.7em; }
+.peek-info p { margin-bottom: 0.9rem; }
+.peek-info p:last-child { margin-bottom: 0; }
+.peek-info .btn { font-size: 1rem; margin-top: 0.5rem; margin-right: 0.5rem; }
+.peek-info.is-button { text-align: center; font-size: clamp(3rem, 2rem + 6vw, 6rem); }
+.peek-info.is-button a { text-decoration: none; display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25em; }
+.peek-info.is-button .peek-label { flex-basis: 100%; font-size: 1.25rem; font-family: var(--font-display); text-transform: uppercase; letter-spacing: var(--tracking-display); color: var(--color-ink); }
+
+.peek-info > * { animation: peek-rise var(--motion-peek) var(--ease-out) backwards; }
+.peek-info > :nth-child(2) { animation-delay: 60ms; }
+.peek-info > :nth-child(3) { animation-delay: 120ms; }
+.peek-info > :nth-child(n+4) { animation-delay: 180ms; }
+
+@keyframes peek-rise {
+  from { opacity: 0; translate: 0 10px; }
+}
+
+/* --- Homepage name card: random long-press effects ---------------------- */
+.name-fx-word { white-space: nowrap; display: inline-block; }
+.name-fx-letter { display: inline-block; }
+
+.name-fx .name-fx-letter {
+  animation-duration: 0.7s;
+  animation-fill-mode: both;
+  animation-timing-function: var(--ease-out);
+  animation-delay: calc(var(--n) * 45ms);
+}
+
+.name-fx-wave .name-fx-letter { animation-name: name-wave; animation-timing-function: ease-in-out; }
+.name-fx-flip .name-fx-letter { animation-name: name-flip; animation-duration: 0.8s; }
+.name-fx-drop .name-fx-letter { animation-name: name-drop; animation-timing-function: var(--ease-spring); }
+.name-fx-spin .name-fx-letter { animation-name: name-spin; animation-duration: 0.9s; }
+.name-fx-rainbow .name-fx-letter { animation-name: name-rainbow; animation-duration: 1.4s; animation-timing-function: linear; }
+.name-fx-scatter .name-fx-letter { animation-name: name-scatter; animation-duration: 1.2s; animation-delay: 0s; animation-timing-function: var(--ease-spring); }
+.name-fx-jelly .name-fx-word { animation: name-jelly 0.9s var(--ease) both; }
+.name-fx-glitch .name-fx-word { animation: name-glitch 0.9s steps(1, end) both; }
+
+.name-fx-scramble .name-fx-letter { text-align: center; }
+
+.name-fx-type .name-fx-word:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.08em;
+  height: 0.9em;
+  margin-left: 0.04em;
+  vertical-align: -0.05em;
+  background: currentColor;
+  animation: name-caret 0.6s steps(1, end) infinite;
+}
+
+.name-fx-letter.is-typed-out { visibility: hidden; }
+
+@keyframes name-wave {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-0.35em); }
+  60% { transform: translateY(0.08em); }
+}
+
+@keyframes name-flip {
+  from { transform: perspective(400px) rotateX(0); }
+  to { transform: perspective(400px) rotateX(360deg); }
+}
+
+@keyframes name-drop {
+  from { transform: translateY(-1.4em); opacity: 0; }
+}
+
+@keyframes name-spin {
+  from { transform: rotate(0) scale(1); }
+  50% { transform: rotate(180deg) scale(0.6); }
+  to { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes name-rainbow {
+  0%, 100% { color: inherit; }
+  20% { color: var(--color-work); }
+  45% { color: var(--color-life); }
+  70% { color: var(--color-balance); }
+}
+
+@keyframes name-scatter {
+  0%, 100% { transform: none; }
+  35% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); }
+}
+
+@keyframes name-jelly {
+  0%, 100% { transform: scale3d(1, 1, 1); }
+  30% { transform: scale3d(1.2, 0.8, 1); }
+  45% { transform: scale3d(0.85, 1.15, 1); }
+  60% { transform: scale3d(1.08, 0.94, 1); }
+  75% { transform: scale3d(0.97, 1.03, 1); }
+}
+
+@keyframes name-glitch {
+  0%   { transform: none; text-shadow: none; }
+  10%  { transform: translate(-2px, 1px); text-shadow: 3px 0 var(--color-work), -3px 0 var(--color-balance); }
+  20%  { transform: translate(2px, -1px); text-shadow: -3px 0 var(--color-life), 3px 0 var(--color-work); clip-path: inset(10% 0 40% 0); }
+  30%  { transform: translate(-1px, -2px); text-shadow: 2px 2px var(--color-balance); clip-path: inset(50% 0 5% 0); }
+  40%  { transform: none; text-shadow: none; clip-path: none; }
+  55%  { transform: translate(3px, 0); text-shadow: -4px 0 var(--color-work), 4px 0 var(--color-life); }
+  65%  { transform: translate(-3px, 1px); clip-path: inset(30% 0 30% 0); }
+  80%, 100% { transform: none; text-shadow: none; clip-path: none; }
+}
+
+@keyframes name-caret {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(body.home, body.section) article.card:not(.button):hover,
+  :is(body.home, body.section) article.card.is-holding { translate: none; scale: none; }
+  .peek-modal.fade .modal-dialog { transform: none; }
+}

@@ -248,3 +248,455 @@ let hackering = () => {
   if (mq.addEventListener) mq.addEventListener('change', onChange);
   else if (mq.addListener) mq.addListener(onChange);
 })();
+
+// Index cards (homepage + section indexes): staggered entrance, long-press
+// peek modal, and random name effects on the homepage name card.
+// A long press (mouse or touch) or the ContextMenu key / Shift+F10 on a
+// focused card opens the peek:
+//   post card  -> a scaled, live preview of the post, cut off at the modal's foot
+//   media card -> the image, full size
+//   info card  -> the card's content, set large
+//   name card  -> no modal; one of several letter effects plays in place
+(function () {
+  var body = document.body;
+  if (!body || !(body.classList.contains('home') || body.classList.contains('section'))) return;
+
+  var CARD = 'article.card';
+  var POST_PATH = /^\/(work|life|balance)\/\d{4}-\d{2}-\d{2}-[^\/]+\.html$/;
+  var MOVE_TOLERANCE = 10;
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function holdMs() {
+    var v = getComputedStyle(document.documentElement).getPropertyValue('--motion-hold').trim();
+    var n = parseFloat(v);
+    if (!n) return 500;
+    return /ms$/.test(v) ? n : n * 1000;
+  }
+  var HOLD = holdMs();
+
+  function cards() { return document.querySelectorAll(CARD); }
+  function isIndexCard(el) { return el && el.closest('header, main') && !el.closest('.modal'); }
+
+  // --- Entrance -----------------------------------------------------------
+  if (!reduceMotion) {
+    var sections = document.querySelectorAll('header section, main section');
+    var base = 0;
+    sections.forEach(function (sec) {
+      var i = 0;
+      Array.prototype.forEach.call(sec.children, function (c) {
+        if (!c.matches(CARD)) return;
+        c.style.setProperty('--enter-i', Math.min(base + i, 14));
+        c.classList.add('card-enter');
+        i++;
+      });
+      base += 2;
+    });
+    body.addEventListener('animationend', function (e) {
+      if (e.animationName === 'card-enter') e.target.classList.remove('card-enter');
+      if (e.animationName === 'card-peeked') e.target.classList.remove('is-peeked');
+    });
+  }
+
+  // --- Classification -----------------------------------------------------
+  function postUrlOf(card) {
+    var links = card.querySelectorAll('a[href]');
+    for (var i = 0; i < links.length; i++) {
+      var u = new URL(links[i].getAttribute('href'), location.href);
+      if (u.origin === location.origin && POST_PATH.test(u.pathname)) return u.href;
+    }
+    return null;
+  }
+
+  function nameHeading(card) {
+    if (!body.classList.contains('home') || !card.closest('header')) return null;
+    return card.querySelector('h1.card-title');
+  }
+
+  function categoryOf(card, url) {
+    if (url) {
+      var m = /^\/(work|life|balance)\//.exec(new URL(url).pathname);
+      if (m) return m[1];
+    }
+    var map = { info: 'work', success: 'life', warning: 'balance' };
+    var b = /\b(?:border|bg)-(info|success|warning)\b/.exec(card.className);
+    if (b) return map[b[1]];
+    var dc = body.getAttribute('data-category');
+    if (dc) return dc;
+    var t = card.querySelector('.text-info, .text-success, .text-warning');
+    if (t) return map[/text-(info|success|warning)/.exec(t.className)[1]];
+    return '';
+  }
+
+  function textOf(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+
+  // --- Modal --------------------------------------------------------------
+  var modal, modalEl, dialog, kicker, title, bodyEl, foot;
+
+  function buildModal() {
+    modalEl = document.createElement('div');
+    modalEl.className = 'modal fade peek-modal';
+    modalEl.tabIndex = -1;
+    modalEl.setAttribute('aria-labelledby', 'peekModalTitle');
+    modalEl.setAttribute('aria-hidden', 'true');
+    modalEl.innerHTML =
+      '<div class="modal-dialog modal-dialog-centered">' +
+        '<div class="modal-content">' +
+          '<div class="modal-header peek-head">' +
+            '<div class="peek-titles flex-grow-1">' +
+              '<p class="peek-kicker"></p>' +
+              '<h2 class="modal-title peek-title" id="peekModalTitle"></h2>' +
+            '</div>' +
+            '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>' +
+          '</div>' +
+          '<div class="modal-body peek-body"></div>' +
+          '<div class="modal-footer peek-foot"></div>' +
+        '</div>' +
+      '</div>';
+    body.appendChild(modalEl);
+    dialog = modalEl.querySelector('.modal-dialog');
+    kicker = modalEl.querySelector('.peek-kicker');
+    title = modalEl.querySelector('.peek-title');
+    bodyEl = modalEl.querySelector('.peek-body');
+    foot = modalEl.querySelector('.peek-foot');
+    modalEl.addEventListener('hidden.bs.modal', function () {
+      bodyEl.innerHTML = ''; // stops the iframe / GIF
+      foot.innerHTML = '';
+    });
+    modal = new bootstrap.Modal(modalEl);
+  }
+
+  function resetModal(size, cat, card) {
+    if (!modal) buildModal();
+    dialog.className = 'modal-dialog modal-dialog-centered' + (size ? ' ' + size : '');
+    if (cat) modalEl.setAttribute('data-category', cat); else modalEl.removeAttribute('data-category');
+    bodyEl.className = 'modal-body peek-body';
+    bodyEl.innerHTML = '';
+    foot.innerHTML = '';
+    kicker.textContent = '';
+    title.textContent = '';
+    title.classList.remove('visually-hidden');
+    modalEl.classList.remove('is-bare');
+    // Grow the dialog out of the card that was pressed.
+    var r = card.getBoundingClientRect();
+    var dx = Math.round(r.left + r.width / 2 - window.innerWidth / 2);
+    var dy = Math.round(r.top + r.height / 2 - window.innerHeight / 2);
+    dialog.style.setProperty('--peek-origin', 'calc(50% + ' + dx + 'px) calc(50% + ' + dy + 'px)');
+  }
+
+  function footLink(href, label, cls, external) {
+    var a = document.createElement('a');
+    a.href = href;
+    a.className = 'btn ' + cls;
+    a.textContent = label;
+    if (external) { a.target = '_blank'; a.rel = 'noopener'; }
+    foot.appendChild(a);
+  }
+
+  function otherLinks(card, except) {
+    card.querySelectorAll('a.btn[href]').forEach(function (a) {
+      var u = new URL(a.getAttribute('href'), location.href);
+      if (u.href === except) return;
+      footLink(u.href, textOf(a), 'btn-outline-dark', a.target === '_blank');
+    });
+  }
+
+  function peekPost(card, url) {
+    resetModal('modal-xl', categoryOf(card, url), card);
+    kicker.textContent = textOf(card.querySelector('.card-header'));
+    title.textContent = textOf(card.querySelector('.card-title')) || 'Post preview';
+    bodyEl.classList.add('is-post');
+
+    var frame = document.createElement('div');
+    frame.className = 'peek-frame';
+    frame.innerHTML =
+      '<div class="peek-loading"><div class="spinner-border" role="status"><span class="visually-hidden">Loading preview</span></div></div>';
+    var iframe = document.createElement('iframe');
+    iframe.title = 'Preview of ' + title.textContent;
+    iframe.tabIndex = -1;
+    iframe.setAttribute('scrolling', 'no');
+    var link = document.createElement('a');
+    link.className = 'peek-frame-link';
+    link.href = url;
+    link.setAttribute('aria-label', 'Open ' + title.textContent);
+    frame.appendChild(iframe);
+    frame.appendChild(link);
+    bodyEl.appendChild(frame);
+
+    // Render the page at the viewport's own width (clamped), scaled to fit,
+    // so phones see the phone layout and desktops the desktop one.
+    function fit() {
+      var w = frame.clientWidth, h = frame.clientHeight;
+      if (!w || !h) return;
+      var vw = Math.min(1280, Math.max(360, window.innerWidth));
+      var s = w / vw;
+      iframe.style.width = vw + 'px';
+      iframe.style.height = Math.ceil(h / s) + 'px';
+      iframe.style.transform = 'scale(' + s + ')';
+    }
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(fit);
+      ro.observe(frame);
+      modalEl.addEventListener('hidden.bs.modal', function () { ro.disconnect(); }, { once: true });
+    }
+    iframe.addEventListener('load', function () {
+      try {
+        var d = iframe.contentDocument;
+        var st = d.createElement('style');
+        st.textContent = 'html,body{overflow:hidden!important;scrollbar-width:none}' +
+          'body::-webkit-scrollbar{display:none}.navbar{display:none!important}';
+        d.head.appendChild(st);
+      } catch (e) { /* cross-origin: leave as is */ }
+      frame.classList.add('is-loaded');
+    });
+    iframe.src = url;
+    fit();
+
+    footLink(url, 'Read the full post', 'btn-dark');
+    otherLinks(card, url);
+    modal.show();
+  }
+
+  function peekMedia(card, img) {
+    resetModal('modal-xl', '', card);
+    var cap = textOf(card.querySelector('figcaption')) || img.alt || '';
+    title.textContent = cap || 'Image';
+    bodyEl.classList.add('is-media');
+    var fig = document.createElement('figure');
+    fig.className = 'peek-media';
+    var big = document.createElement('img');
+    big.src = img.currentSrc || img.src;
+    big.alt = img.alt || '';
+    fig.appendChild(big);
+    if (cap) {
+      var fc = document.createElement('figcaption');
+      fc.textContent = cap;
+      fig.appendChild(fc);
+    }
+    bodyEl.appendChild(fig);
+    modal.show();
+  }
+
+  function peekInfo(card) {
+    resetModal('modal-lg', categoryOf(card, null), card);
+    var head = card.querySelector('.card-header');
+    var wrap = document.createElement('div');
+    wrap.className = 'peek-info';
+
+    if (card.classList.contains('button')) {
+      wrap.classList.add('is-button');
+      var a = card.querySelector('a');
+      var clone = a.cloneNode(true);
+      var hidden = clone.querySelector('.visually-hidden');
+      if (hidden) { hidden.className = 'peek-label'; }
+      wrap.appendChild(clone);
+      title.textContent = textOf(a);
+    } else {
+      Array.prototype.forEach.call(card.children, function (child) {
+        if (child.classList.contains('card-header')) return;
+        var c = child.cloneNode(true);
+        // A bare <p class="card-body"> (quote, lead) keeps its text, not its box.
+        if (c.classList.contains('card-body')) {
+          var holder = document.createElement('div');
+          if (c.tagName === 'P') { holder.appendChild(c); c.className = ''; }
+          else { while (c.firstChild) holder.appendChild(c.firstChild); }
+          c = holder;
+        }
+        while (c.firstChild) wrap.appendChild(c.firstChild);
+      });
+      title.textContent = textOf(head) || textOf(card.querySelector('.card-title')) || 'Card';
+    }
+    if (!head) { title.classList.add('visually-hidden'); modalEl.classList.add('is-bare'); }
+    wrap.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
+    wrap.querySelectorAll('.card-title, .card-text').forEach(function (el) {
+      el.classList.remove('card-title', 'card-text');
+    });
+    // Drop whitespace-only text nodes so :nth-child stagger lands on content.
+    Array.prototype.slice.call(wrap.childNodes).forEach(function (n) {
+      if (n.nodeType === 3 && !n.textContent.trim()) wrap.removeChild(n);
+    });
+    bodyEl.appendChild(wrap);
+    modal.show();
+  }
+
+  // --- Name card effects --------------------------------------------------
+  var NAME_FX = ['wave', 'flip', 'drop', 'spin', 'rainbow', 'scatter', 'jelly', 'glitch', 'scramble', 'type'];
+  var nameBusy = false, lastFx = '';
+  var GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=?<>/\\';
+
+  function splitName(h1) {
+    if (h1.querySelector('.name-fx-word')) return;
+    var node = h1.lastChild;
+    while (node && !(node.nodeType === 3 && node.textContent.trim())) node = node.previousSibling;
+    if (!node) return;
+    var frag = document.createDocumentFragment();
+    var n = 0;
+    node.textContent.trim().split(/\s+/).forEach(function (word, wi) {
+      if (wi) frag.appendChild(document.createTextNode(' '));
+      var w = document.createElement('span');
+      w.className = 'name-fx-word';
+      Array.prototype.forEach.call(word, function (ch) {
+        var l = document.createElement('span');
+        l.className = 'name-fx-letter';
+        l.style.setProperty('--n', n++);
+        l.textContent = ch;
+        w.appendChild(l);
+      });
+      frag.appendChild(w);
+    });
+    h1.replaceChild(frag, node);
+    h1.setAttribute('aria-label', textOf(h1));
+  }
+
+  function playName(card, h1) {
+    if (nameBusy) return;
+    splitName(h1);
+    var letters = h1.querySelectorAll('.name-fx-letter');
+    if (!letters.length) return;
+    var pool = NAME_FX.filter(function (f) { return f !== lastFx; });
+    if (reduceMotion) pool = ['rainbow'];
+    var fx = pool[Math.floor(Math.random() * pool.length)];
+    lastFx = fx;
+    nameBusy = true;
+
+    // Hold the card's width so swapped glyphs don't make it breathe.
+    card.style.width = card.offsetWidth + 'px';
+    var done = function () {
+      h1.classList.remove('name-fx', 'name-fx-' + fx);
+      letters.forEach(function (l) {
+        l.classList.remove('is-typed-out');
+        l.style.width = '';
+        if (l.dataset.ch) { l.textContent = l.dataset.ch; delete l.dataset.ch; }
+      });
+      card.style.width = '';
+      nameBusy = false;
+    };
+
+    if (fx === 'scatter') {
+      letters.forEach(function (l) {
+        l.style.setProperty('--dx', (Math.random() * 2 - 1).toFixed(2) + 'em');
+        l.style.setProperty('--dy', (Math.random() * 2 - 1).toFixed(2) + 'em');
+        l.style.setProperty('--rot', Math.round(Math.random() * 360 - 180) + 'deg');
+      });
+    }
+
+    h1.classList.add('name-fx', 'name-fx-' + fx);
+
+    if (fx === 'scramble') {
+      letters.forEach(function (l) { l.style.width = l.offsetWidth + 'px'; l.dataset.ch = l.textContent; });
+      var frame = 0;
+      var tick = setInterval(function () {
+        frame++;
+        var settled = 0;
+        letters.forEach(function (l, i) {
+          if (frame > 6 + i * 2) { l.textContent = l.dataset.ch; settled++; }
+          else l.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        });
+        if (settled === letters.length) { clearInterval(tick); done(); }
+      }, 45);
+      return;
+    }
+
+    if (fx === 'type') {
+      var i = letters.length;
+      var back = setInterval(function () {
+        letters[--i].classList.add('is-typed-out');
+        if (i === 0) {
+          clearInterval(back);
+          var j = 0;
+          setTimeout(function () {
+            var fwd = setInterval(function () {
+              letters[j++].classList.remove('is-typed-out');
+              if (j === letters.length) { clearInterval(fwd); setTimeout(done, 700); }
+            }, 90);
+          }, 350);
+        }
+      }, 45);
+      return;
+    }
+
+    var ms = { wave: 700, flip: 800, drop: 700, spin: 900, rainbow: 1400, scatter: 1200, jelly: 900, glitch: 900 }[fx];
+    var stagger = (fx === 'jelly' || fx === 'glitch' || fx === 'scatter') ? 0 : letters.length * 45;
+    setTimeout(done, ms + stagger + 50);
+  }
+
+  // --- Dispatch -----------------------------------------------------------
+  function peek(card) {
+    var h1 = nameHeading(card);
+    if (h1) { playName(card, h1); return; }
+    if (typeof bootstrap === 'undefined') return;
+    card.classList.add('is-peeked');
+    var url = postUrlOf(card);
+    if (url) return peekPost(card, url);
+    var img = card.querySelector('figure img, :scope > img');
+    if (img && !card.querySelector('.card-header')) return peekMedia(card, img);
+    peekInfo(card);
+  }
+
+  // --- Long-press detection -----------------------------------------------
+  var hold = null;
+  var swallowClick = false;
+
+  function cancelHold() {
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    hold.card.classList.remove('is-holding');
+    hold = null;
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    swallowClick = false;
+    if (!e.isPrimary || e.button !== 0) return;
+    var card = e.target.closest(CARD);
+    if (!card || !isIndexCard(card)) return;
+    cancelHold();
+    hold = {
+      card: card, x: e.clientX, y: e.clientY,
+      timer: setTimeout(function () {
+        var c = hold.card;
+        cancelHold();
+        swallowClick = true;
+        if (window.getSelection) window.getSelection().removeAllRanges();
+        if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {} }
+        peek(c);
+      }, HOLD)
+    };
+    card.classList.add('is-holding');
+  });
+
+  document.addEventListener('pointermove', function (e) {
+    if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > MOVE_TOLERANCE) cancelHold();
+  }, { passive: true });
+
+  ['pointerup', 'pointercancel', 'dragstart'].forEach(function (t) {
+    document.addEventListener(t, cancelHold);
+  });
+  // Only a scroll that moves the held card cancels it; the auto-scrolling
+  // card bodies fire scroll events all the time and must not.
+  window.addEventListener('scroll', function (e) {
+    var t = e.target;
+    if (hold && (t === document || t === window || (t.contains && t.contains(hold.card)))) cancelHold();
+  }, { passive: true, capture: true });
+  window.addEventListener('blur', cancelHold);
+
+  // The release after a long press must not also follow the card's link.
+  document.addEventListener('click', function (e) {
+    if (!swallowClick) return;
+    swallowClick = false;
+    if (e.target.closest(CARD)) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  // Touch long-press fires contextmenu on Android; keep it for the peek.
+  document.addEventListener('contextmenu', function (e) {
+    var card = e.target.closest(CARD);
+    if (card && isIndexCard(card) && (hold || swallowClick) && e.pointerType !== 'mouse') e.preventDefault();
+  });
+
+  // Keyboard: ContextMenu key or Shift+F10 on a focused card (or its link).
+  document.addEventListener('keydown', function (e) {
+    if (!(e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) return;
+    var card = e.target.closest && e.target.closest(CARD);
+    if (!card || !isIndexCard(card)) return;
+    e.preventDefault();
+    peek(card);
+  });
+})();

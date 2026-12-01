@@ -349,8 +349,18 @@ of a row `<section>` should be an `article.card`.
 section cards. It also auto-scrolls overflowing cards (with top/bottom fade
 masks updated on resize), defines `hackering()` — the homepage easter-egg modal
 that unlocks hidden links when `#answer` matches a word in `ansArray` — and
-ends with the SmartImage `error` listener that swaps a broken `img[data-fallback]`
-for the striped placeholder. It loads as a plain script, not a module.
+has the SmartImage `error` listener that swaps a broken `img[data-fallback]`
+for the striped placeholder. On `body.home` and `body.section` it also
+drives the index card motion: a staggered entrance (`.card-enter`), and a
+long press (mouse or touch, `--motion-hold`; or ContextMenu / Shift+F10 on a
+focused card) that opens a `.peek-modal` built on the fly. A card linking to a
+dated post shows a scaled live `<iframe>` of that post, cut off at the modal
+foot; a media card shows its image; any other card (titles, quotes, year,
+button cards) shows its own content set large. The homepage name card opens no
+modal and instead plays one of ten random letter effects (`.name-fx-*`). The
+release after a long press never follows the card's link. Styles live in the
+"Index card motion + long-press peek" section of `si-es-es.css`. It loads as a
+plain script, not a module.
 
 ## EditorConfig
 
