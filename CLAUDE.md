@@ -355,8 +355,11 @@ drives the index card motion: a staggered entrance (`.card-enter`), and a
 long press (mouse or touch, `--motion-hold`; or ContextMenu / Shift+F10 on a
 focused card) that opens a `.peek-modal` built on the fly. A card linking to a
 dated post shows a scaled live `<iframe>` of that post, cut off at the modal
-foot; a media card shows its image; any other card (titles, quotes, year,
-button cards) shows its own content set large. The homepage name card opens no
+foot; a "more of <category>" arrow card lists that section's posts as
+`dd/mm title` grouped by year (fetched from the section index, so unpublished
+posts never appear) with a "More of <category>" link at the foot; a media card
+shows its image; any other card (titles, quotes, year,
+other button cards) shows its own content set large. The homepage name card opens no
 modal and instead plays one of ten random letter effects (`.name-fx-*`). The
 release after a long press never follows the card's link. Styles live in the
 "Index card motion + long-press peek" section of `si-es-es.css`. It loads as a

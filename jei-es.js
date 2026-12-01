@@ -518,6 +518,97 @@ let hackering = () => {
     modal.show();
   }
 
+  // "More of <category>" arrow cards: list that section's posts as
+  // "dd/mm title", grouped by year, read from the section index itself so
+  // unpublished posts never show up.
+  var SECTION_PATH = /^\/(work|life|balance)\/$/;
+  var sectionCache = {};
+
+  function sectionUrlOf(card) {
+    if (!card.classList.contains('button')) return null;
+    var a = card.querySelector('a[href]');
+    if (!a) return null;
+    var u = new URL(a.getAttribute('href'), location.href);
+    return (u.origin === location.origin && SECTION_PATH.test(u.pathname)) ? u.href : null;
+  }
+
+  function loadSection(url) {
+    if (!sectionCache[url]) {
+      sectionCache[url] = fetch(url, { credentials: 'same-origin' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var years = [], seen = {};
+          doc.querySelectorAll('main section').forEach(function (sec) {
+            var first = sec.querySelector('article.card');
+            var group = { year: textOf(first && first.querySelector('.card-title')), posts: [] };
+            sec.querySelectorAll('article.card').forEach(function (c) {
+              var links = c.querySelectorAll('a[href]');
+              for (var i = 0; i < links.length; i++) {
+                var u = new URL(links[i].getAttribute('href'), url);
+                var m = POST_PATH.test(u.pathname) && /\/(\d{4})-(\d{2})-(\d{2})-/.exec(u.pathname);
+                if (!m || seen[u.pathname]) continue;
+                seen[u.pathname] = true;
+                group.posts.push({ href: u.href, date: m[3] + '/' + m[2], title: textOf(c.querySelector('.card-title')) || textOf(links[i]) });
+                break;
+              }
+            });
+            if (group.posts.length) years.push(group);
+          });
+          return years;
+        });
+      sectionCache[url].catch(function () { delete sectionCache[url]; });
+    }
+    return sectionCache[url];
+  }
+
+  function peekSection(card, url) {
+    var cat = /^\/(work|life|balance)\//.exec(new URL(url).pathname)[1];
+    var name = cat.charAt(0).toUpperCase() + cat.slice(1);
+    resetModal('modal-lg modal-dialog-scrollable', cat, card);
+    kicker.textContent = 'all of';
+    title.textContent = name;
+    bodyEl.classList.add('is-list');
+    bodyEl.innerHTML = '<div class="peek-list-loading"><div class="spinner-border" role="status"><span class="visually-hidden">Loading posts</span></div></div>';
+    footLink(url, 'More of ' + cat, 'btn-dark');
+    modal.show();
+
+    loadSection(url).then(function (years) {
+      bodyEl.innerHTML = '';
+      years.forEach(function (g, gi) {
+        var group = document.createElement('section');
+        group.className = 'peek-year-group';
+        if (g.year) {
+          var h = document.createElement('h3');
+          h.className = 'peek-year';
+          h.textContent = g.year;
+          group.appendChild(h);
+        }
+        var ul = document.createElement('ul');
+        ul.className = 'peek-list';
+        ul.style.setProperty('--list-i', gi);
+        g.posts.forEach(function (post) {
+          var li = document.createElement('li');
+          var a = document.createElement('a');
+          a.href = post.href;
+          var t = document.createElement('time');
+          t.textContent = post.date;
+          var span = document.createElement('span');
+          span.textContent = post.title;
+          a.appendChild(t);
+          a.appendChild(span);
+          li.appendChild(a);
+          ul.appendChild(li);
+        });
+        group.appendChild(ul);
+        bodyEl.appendChild(group);
+      });
+      if (!years.length) bodyEl.innerHTML = '<p class="peek-list-empty">No posts yet.</p>';
+    }, function () {
+      bodyEl.innerHTML = '<p class="peek-list-empty">Couldn’t load the list. Use the link below.</p>';
+    });
+  }
+
   // --- Name card effects --------------------------------------------------
   var NAME_FX = ['wave', 'flip', 'drop', 'spin', 'rainbow', 'scatter', 'jelly', 'glitch', 'scramble', 'type'];
   var nameBusy = false, lastFx = '';
@@ -625,6 +716,8 @@ let hackering = () => {
     if (h1) { playName(card, h1); return; }
     if (typeof bootstrap === 'undefined') return;
     card.classList.add('is-peeked');
+    var section = sectionUrlOf(card);
+    if (section) return peekSection(card, section);
     var url = postUrlOf(card);
     if (url) return peekPost(card, url);
     var img = card.querySelector('figure img, :scope > img');

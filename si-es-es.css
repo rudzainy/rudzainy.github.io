@@ -1455,6 +1455,68 @@ main.container > article.post-content .post-section-head + h2 {
   from { scale: 1.06; opacity: 0; }
 }
 
+/* Section list ("more of" cards): dd/mm + title, grouped by year. */
+.peek-modal .peek-body.is-list {
+  padding: 0.5rem clamp(1rem, 0.5rem + 2vw, 2rem) 1.25rem;
+  max-height: min(70vh, 720px);
+}
+
+.peek-list-loading {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  color: var(--cat-base, var(--color-ink));
+}
+
+.peek-list-empty { margin: 1.5rem 0; color: var(--color-muted); }
+
+.peek-year {
+  position: sticky;
+  top: -0.5rem;
+  z-index: 1;
+  margin: 1rem 0 0.25rem;
+  padding: 0.35rem 0;
+  font-size: 1.5rem;
+  color: var(--cat-ink, var(--color-ink));
+  background: var(--color-neutral);
+  text-shadow: none;
+  border-bottom: 2px solid var(--cat-border, rgba(0, 0, 0, 0.1));
+}
+
+.peek-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  animation: peek-rise var(--motion-peek) var(--ease-out) backwards;
+  animation-delay: calc(min(var(--list-i, 0), 6) * 50ms);
+}
+
+.peek-list a {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  color: var(--color-ink);
+  text-decoration: none;
+  font-size: 1.15rem;
+  transition: background-color var(--motion-fast) var(--ease), translate var(--motion-fast) var(--ease);
+}
+
+.peek-list a:hover,
+.peek-list a:focus-visible {
+  background: var(--cat-subtle, rgba(0, 0, 0, 0.04));
+  translate: 4px 0;
+}
+
+.peek-list time {
+  flex: 0 0 auto;
+  min-width: 3.25rem;
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--cat-ink, var(--color-muted));
+}
+
 /* Info / header cards: the card's own content, set large. */
 .peek-info {
   padding: clamp(1rem, 0.5rem + 2vw, 2rem);
