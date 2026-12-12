@@ -58,6 +58,18 @@ permalink: /life/
 					</div>
 				</article>
 				{%- capture year_cards %}
+				{%- if live_urls contains "/life/2026-12-12-mao-mao-mao.html" %}
+				<article class="card border border-success text-success-emphasis">
+					<div class="card-header">12.12.2026</div>
+					<div class="card-body d-flex flex-column justify-content-between">
+						<h5 class="card-title">Mao mao mao</h5>
+						<p class="card-text"></p>
+						<a href="2026-12-12-mao-mao-mao.html" class="btn btn-outline-dark">
+							Read more
+						</a>
+					</div>
+				</article>
+				{%- endif %}
 				{%- if live_urls contains "/life/2026-08-31-31-ogos-2026.html" %}
 				<article class="card border border-success text-success-emphasis">
 					<div class="card-header">31.08.2026</div>
