@@ -43,7 +43,7 @@ Inventory of every content page under `work/`, `life/` and `balance/` (section `
 
 | Title | Description | Date | Status | Category | Tags | Path |
 |---|---|---|---|---|---|---|
-| Mao mao mao | Bat loved and was loved. | 2026-12-12 | published | Life | — | [life/2026-12-12-mao-mao-mao.html](life/2026-12-12-mao-mao-mao.html) |
+| Mao mao mao | Bat loved and very much loved ♥️ | 2026-12-12 | published | Life | — | [life/2026-12-12-mao-mao-mao.html](life/2026-12-12-mao-mao-mao.html) |
 | 31 Ogos 2026 | Sebuah renungan tentang yang kosong, yang pergi, dan redha. | 2026-08-31 | published | Life | — | [life/2026-08-31-31-ogos-2026.html](life/2026-08-31-31-ogos-2026.html) |
 | of Operating Systems | of Operating Systems | 2024-06-20 | draft | Life | windows, macos, microsoft, apple, ios, android | [life/_2024-06-20-of-operating-systems.html](life/_2024-06-20-of-operating-systems.html) |
 | Krabi Logs | Krabi Logs | 2024-01-13 | draft | Life | — | [life/_2024-01-13-krabi-logs.html](life/_2024-01-13-krabi-logs.html) |

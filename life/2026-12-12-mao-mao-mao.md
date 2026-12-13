@@ -2,7 +2,7 @@
 layout: post
 title: "Mao mao mao"
 date: 2026-12-12
-description: "Bat loved and was loved."
+description: "Bat loved and very much loved ♥️"
 category: life
 permalink: /life/2026-12-12-mao-mao-mao.html
 data_category: life
@@ -26,7 +26,7 @@ data_category: life
 <!-- Main Content Section -->
 <main class="container my-5">
   <article class="post-content">
-    <p>Bat loved and was loved.</p>
+    <p>Bat loved and <em>very much</em> loved ♥️</p>
   </article>
 </main>
 <!-- end Main Content Section -->
