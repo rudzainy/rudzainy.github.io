@@ -2,7 +2,7 @@
 layout: post
 title: "Mao mao mao"
 date: 2026-12-12
-description: "Bat loved and is still very much loved ♥️"
+description: "Bat loved deeply and is still very much loved. ♥️"
 category: life
 permalink: /life/2026-12-12-mao-mao-mao.html
 data_category: life
@@ -26,7 +26,15 @@ data_category: life
 <!-- Main Content Section -->
 <main class="container my-5">
   <article class="post-content">
-    <p>Bat loved and <em>is still very much</em> loved ♥️</p>
+    <p>Bat loved deeply and <em>is still very much loved</em>. ♥️</p>
+    <div class="post-figure">
+      <figure>
+        <audio class="w-100" controls preload="none" src="/images/posts/mao-mao-mao/beautiful-boy-darling-boy.mp3">
+          <a href="/images/posts/mao-mao-mao/beautiful-boy-darling-boy.mp3">Beautiful Boy (Darling Boy)</a>
+        </audio>
+        <figcaption>John Lennon, &ldquo;Beautiful Boy (Darling Boy)&rdquo;, <em>Double Fantasy</em>, 1980</figcaption>
+      </figure>
+    </div>
   </article>
 </main>
 <!-- end Main Content Section -->
