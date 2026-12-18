@@ -35,6 +35,45 @@ data_category: life
         <figcaption>John Lennon, &ldquo;Beautiful Boy (Darling Boy)&rdquo;, <em>Double Fantasy</em>, 1980</figcaption>
       </figure>
     </div>
+    <div class="post-embed">
+      <figure>
+        <div class="embed-header">
+          <span class="embed-source">YouTube</span>
+          <a href="https://youtu.be/wN6oNwijpNA" class="embed-link" target="_blank" rel="noopener">youtu.be/wN6oNwijpNA</a>
+          <a href="https://youtu.be/wN6oNwijpNA" class="embed-open" target="_blank" rel="noopener"><i class="icon-external-link" aria-hidden="true"></i><span class="visually-hidden">Open Bat chilling after rain on YouTube</span></a>
+        </div>
+        <div class="embed-frame">
+          <iframe src="https://www.youtube-nocookie.com/embed/wN6oNwijpNA" title="Bat chilling after rain" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen="allowfullscreen"></iframe>
+        </div>
+        <figcaption class="visually-hidden">Bat chilling after rain, on YouTube.</figcaption>
+      </figure>
+    </div>
+    <div class="post-embed">
+      <figure>
+        <div class="embed-header">
+          <span class="embed-source">YouTube</span>
+          <a href="https://www.youtube.com/live/0ssCzrUC1O0" class="embed-link" target="_blank" rel="noopener">youtube.com/live/0ssCzrUC1O0</a>
+          <a href="https://www.youtube.com/live/0ssCzrUC1O0" class="embed-open" target="_blank" rel="noopener"><i class="icon-external-link" aria-hidden="true"></i><span class="visually-hidden">Open Bat Chilling on YouTube</span></a>
+        </div>
+        <div class="embed-frame">
+          <iframe src="https://www.youtube-nocookie.com/embed/0ssCzrUC1O0" title="Bat Chilling" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen="allowfullscreen"></iframe>
+        </div>
+        <figcaption class="visually-hidden">Bat Chilling, on YouTube.</figcaption>
+      </figure>
+    </div>
+    <div class="post-embed">
+      <figure>
+        <div class="embed-header">
+          <span class="embed-source">YouTube</span>
+          <a href="https://www.youtube.com/live/L8QiXuG-uNM" class="embed-link" target="_blank" rel="noopener">youtube.com/live/L8QiXuG-uNM</a>
+          <a href="https://www.youtube.com/live/L8QiXuG-uNM" class="embed-open" target="_blank" rel="noopener"><i class="icon-external-link" aria-hidden="true"></i><span class="visually-hidden">Open Chill With Bat on YouTube</span></a>
+        </div>
+        <div class="embed-frame">
+          <iframe src="https://www.youtube-nocookie.com/embed/L8QiXuG-uNM" title="Chill With Bat" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen="allowfullscreen"></iframe>
+        </div>
+        <figcaption class="visually-hidden">Chill With Bat, on YouTube.</figcaption>
+      </figure>
+    </div>
   </article>
 </main>
 <!-- end Main Content Section -->
